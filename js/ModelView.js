@@ -102,24 +102,25 @@ function ModelView({brand,cat,model,editor,admin,viewer,hq,data,favorites,onTogg
   };
   const sortIcon = cid => !sortCol||sortCol.id!==cid ? '⇅' : sortCol.dir==='asc' ? '↑' : '↓';
 
-  const exportPDF = () => {
+  const exportPDF = async () => {
     const w = window.open('','_blank');
     // Hide empty columns and empty rows
     const pdfCols = visibleCols.filter(col => model.parts.some(p => (p.values[col.id]||'').trim() !== ''));
     const pdfRows = model.parts.filter(p => pdfCols.some(col => (p.values[col.id]||'').trim() !== ''));
     const rows = pdfRows.map(p =>
       `<tr style="${p.discontinued?'opacity:.75':''}">
-        ${pdfCols.map(c=>`<td style="${p.discontinued?'color:#c62828;text-decoration:line-through;':''}">${p.values[c.id]||''}</td>`).join('')}
+        ${pdfCols.map(c=>`<td style="${p.discontinued?'color:#c62828;text-decoration:line-through;':''}">${escHtml(p.values[c.id]||'')}</td>`).join('')}
         <td>${p.discontinued?'<span style="color:#c62828;font-weight:bold;background:#ffebee;padding:2px 6px;border-radius:4px">⛔ הופסק</span>':''}</td>
       </tr>`).join('');
-    const imgs = images.map(img=>`<img src="${img}" style="max-width:280px;max-height:200px;border:1px solid #ddd;border-radius:6px;margin:4px;object-fit:contain">`).join('');
-    const nh = model.notes ? `<div style="background:#fff3f3;border-right:4px solid #e53935;padding:10px 14px;border-radius:6px;color:#e53935;font-weight:bold;margin:10px 0">${model.notes}</div>` : '';
-    w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>${model.name}</title>
-      <style>body{font-family:Arial;padding:30px;color:#1a1a2a;direction:rtl}h1{color:${brand.color};font-size:22px}table{border-collapse:collapse;width:100%;margin-top:14px;font-size:13px}th{background:${brand.color};color:#fff;padding:9px 12px;text-align:right}td{border:1px solid #e5e7eb;padding:7px 12px}tr:nth-child(even){background:#f9fafb}@page{margin:20mm}</style></head>
-      <body><h1>🔧 ${brand.name} — ${model.name}</h1>
-      <p style="color:#6b7280">${cat.name}${model.synonyms?.length?' · '+model.synonyms.join(', '):''}</p>
+    const imgData = await Promise.all(images.map(sbToDataUrl));   // תמונות מהענן מומרות לתמונה מוטמעת, כדי שיופיעו בחלון ההדפסה
+    const imgs = imgData.filter(Boolean).map(img=>`<img src="${escHtml(img)}" style="max-width:280px;max-height:200px;border:1px solid #ddd;border-radius:6px;margin:4px;object-fit:contain">`).join('');
+    const nh = model.notes ? `<div style="background:#fff3f3;border-right:4px solid #e53935;padding:10px 14px;border-radius:6px;color:#e53935;font-weight:bold;margin:10px 0">${escHtml(model.notes)}</div>` : '';
+    w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>${escHtml(model.name)}</title>
+      <style>body{font-family:Arial;padding:30px;color:#1a1a2a;direction:rtl}h1{color:${escHtml(brand.color)};font-size:22px}table{border-collapse:collapse;width:100%;margin-top:14px;font-size:13px}th{background:${escHtml(brand.color)};color:#fff;padding:9px 12px;text-align:right}td{border:1px solid #e5e7eb;padding:7px 12px}tr:nth-child(even){background:#f9fafb}@page{margin:20mm}</style></head>
+      <body><h1>🔧 ${escHtml(brand.name)} — ${escHtml(model.name)}</h1>
+      <p style="color:#6b7280">${escHtml(cat.name)}${model.synonyms?.length?escHtml(' · '+model.synonyms.join(', ')):''}</p>
       ${nh}${imgs?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${imgs}</div>`:''}
-      <table><thead><tr>${pdfCols.map(c=>`<th>${c.name}</th>`).join('')}<th>סטטוס</th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr>${pdfCols.map(c=>`<th>${escHtml(c.name)}</th>`).join('')}<th>סטטוס</th></tr></thead><tbody>${rows}</tbody></table>
       <p style="font-size:11px;color:#94a3b8;margin-top:8px">${model.parts.length} חלקים · ${new Date().toLocaleDateString('he-IL')}</p>
       <script>window.onload=()=>window.print();<\/script></body></html>`);
     w.document.close();
@@ -354,7 +355,7 @@ function ModelView({brand,cat,model,editor,admin,viewer,hq,data,favorites,onTogg
             ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:10}}>
                 {images.map((img,idx) => (
                   <div key={idx} style={{borderRadius:11,overflow:'hidden',border:'1px solid var(--border)',background:'var(--card2)'}}>
-                    <img src={img} alt={`שרטוט ${idx+1}`} onClick={()=>onOpenImg(images,idx)} style={{width:'100%',height:170,objectFit:'contain',cursor:'zoom-in',display:'block',background:'var(--card2)'}}/>
+                    <SbImg src={img} alt={`שרטוט ${idx+1}`} onClick={()=>onOpenImg(images,idx)} style={{width:'100%',height:170,objectFit:'contain',cursor:'zoom-in',display:'block',background:'var(--card2)'}}/>
                     <div style={{padding:'5px 10px',display:'flex',alignItems:'center',justifyContent:'space-between',background:'var(--card2)',borderTop:'1px solid var(--border)'}}>
                       <span className="tc-meta">תמונה {idx+1} · לחץ להגדלה</span>
                       {editor && <button onClick={()=>{if(confirm('למחוק?'))onDelImg(idx);}} style={{background:'none',border:'none',color:'var(--red)',cursor:'pointer',fontSize:13}}>🗑</button>}
@@ -442,7 +443,7 @@ function ModelView({brand,cat,model,editor,admin,viewer,hq,data,favorites,onTogg
                             <button onClick={()=>onMoveCol(col.id,1)} disabled={ci===visibleCols.length-1} style={{background:'none',border:'none',cursor:ci===visibleCols.length-1?'default':'pointer',color:ci===visibleCols.length-1?'var(--border2)':'var(--sub)',fontSize:10,padding:0,lineHeight:1}}>▶</button>
                           </div>
                           <input value={col.name} onChange={e=>onColName(col.id,e.target.value)}
-                            style={{border:'1px dashed var(--border2)',borderRadius:4,padding:'2px 5px',fontSize:12,fontWeight:700,width:'100%',minWidth:50,background:'transparent',color:'var(--inp)'}}/>
+                            style={{border:'1px dashed rgba(255,255,255,.55)',borderRadius:4,padding:'2px 5px',fontSize:12,fontWeight:700,width:'100%',minWidth:50,background:'rgba(255,255,255,.14)',color:'#fff'}}/>
                           <button onClick={()=>sortAndSave(col.id)} title={'מיין ושמור סדר לפי '+col.name} style={{background:'none',border:'none',cursor:'pointer',color:'var(--sub)',fontSize:12,padding:0,flexShrink:0}}>🔢</button>
                           {(admin||editor)&&model.columns.length>1&&<button onClick={()=>onDelCol(col.id)} style={{background:'none',border:'none',color:'var(--red)',cursor:'pointer',fontSize:16,padding:0,lineHeight:1,flexShrink:0}}>×</button>}
                         </div>

@@ -3,17 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>קטלוג חלקי חילוף — תדיראן VRF</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<title>קטלוג חלקי חילוף</title>
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="preconnect" href="https://jzwufrstnriqwltcaqiy.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ══════════════════════════════════════════════════════════
    DESIGN SYSTEM — Tadiran VRF Parts Catalog
@@ -24,7 +23,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
-  font-family:'Rubik','Segoe UI',Arial,sans-serif;
+  font-family:'IBM Plex Sans Hebrew','Segoe UI',Arial,sans-serif;
   direction:rtl;background:var(--bg);color:var(--text);
   transition:background .25s,color .25s;
   -webkit-font-smoothing:antialiased;
@@ -33,32 +32,32 @@ body{
 
 /* ─── Light mode — 2026 Deep Premium Blue + Cyan ─── */
 :root{
-  --bg:#eef2f9;
-  --card:#ffffff;
-  --card2:#f3f7fc;
-  --text:#0a1730;
-  --text2:#33415c;
-  --sub:#64748b;
-  --border:#e1e8f5;
-  --border2:#c8d4ea;
-  --inp:#0a1730;
-  --row1:#ffffff;
-  --row2:#f3f7fc;
-  --hi:#fef9c3;
-  --sel:#dcfce7;
-  --sidebar:#ffffff;
-  --ibg:#ffffff;
-  --shadow:rgba(10,23,48,.07);
-  --shadow2:rgba(10,23,48,.16);
+  --bg:#f4f0e8;
+  --card:#fffdf8;
+  --card2:#f0ebe0;
+  --text:#1d1b17;
+  --text2:#3d3a33;
+  --sub:#7a7466;
+  --border:#e3dccd;
+  --border2:#cfc6b2;
+  --inp:#1d1b17;
+  --row1:#fffdf8;
+  --row2:#f8f4ea;
+  --hi:#ffe8b0;
+  --sel:#e2efd6;
+  --sidebar:#fffdf8;
+  --ibg:#fffdf8;
+  --shadow:rgba(60,45,20,.08);
+  --shadow2:rgba(60,45,20,.18);
 
   /* Brand / functional colors */
-  --primary:#0a2a63;
-  --primary-dark:#071b45;
-  --primary-light:#e7f0fb;
-  --accent:#0a2a63;
-  --accent-light:#e7f0fb;
-  --cyan:#0fb8cf;
-  --cyan-glow:rgba(15,184,207,.35);
+  --primary:#e8590c;
+  --primary-dark:#c24a08;
+  --primary-light:#fdebdc;
+  --accent:#e8590c;
+  --accent-light:#fdebdc;
+  --cyan:#f59f00;
+  --cyan-glow:rgba(232,89,12,.28);
   --green:#15803d;
   --green-bg:#eafaf0;
   --orange:#b45309;
@@ -71,46 +70,51 @@ body{
   --radius-lg:18px;
   --radius-xl:26px;
 
-  --glass-bg:rgba(255,255,255,.55);
-  --glass-border:rgba(255,255,255,.75);
+  --glass-bg:rgba(255,253,248,.92);
+  --glass-border:#e3dccd;
 }
 
-/* ─── Dark mode — Midnight Tech ──────────── */
+/* ─── Dark mode — Deep Navy (כחול כהה) ───────────────────────────────────── */
 .dark{
-  --bg:#060c1c;
-  --card:#0d1b33;
-  --card2:#101f3d;
-  --text:#eaf1fb;
-  --text2:#c3cede;
-  --sub:#8695b3;
-  --border:#1c3054;
-  --border2:#2c4570;
-  --inp:#eaf1fb;
-  --row1:#0d1b33;
-  --row2:#101f3d;
-  --hi:#3d3510;
-  --sel:#0d3321;
-  --sidebar:#0d1b33;
-  --ibg:#101f3d;
-  --shadow:rgba(0,0,0,.4);
-  --shadow2:rgba(0,0,0,.6);
+  --bg:#091428;
+  --card:#13264d;
+  --card2:#1b3262;
+  --text:#eaf0ff;
+  --text2:#c8d6f2;
+  --sub:#a2b6dc;
+  --border:#2a4580;
+  --border2:#3d5fa3;
+  --inp:#eaf0ff;
+  --row1:#13264d;
+  --row2:#172c58;
+  --hi:#4f4313;
+  --sel:#173f6b;
+  --sidebar:#102146;
+  --ibg:#0d1c3a;
+  --shadow:rgba(0,0,0,.45);
+  --shadow2:rgba(0,0,0,.65);
 
-  --primary:#2f8fe0;
-  --primary-dark:#2270b8;
-  --primary-light:#132846;
-  --accent:#2f8fe0;
-  --accent-light:#132846;
-  --cyan:#31d7e8;
-  --cyan-glow:rgba(49,215,232,.45);
+  --primary:#ff8a3d;
+  --primary-dark:#f0721c;
+  --primary-light:#26376a;
+  --accent:#ff8a3d;
+  --accent-light:#26376a;
+  --cyan:#ffc247;
+  --cyan-glow:rgba(255,138,61,.35);
   --green:#3fcf76;
-  --green-bg:#0f2a1c;
+  --green-bg:#0e3a33;
   --orange:#ffb74d;
-  --orange-bg:#332309;
-  --red:#ff6b6b;
-  --red-bg:#3a1414;
+  --orange-bg:#3d3216;
+  --red:#ff7b7b;
+  --red-bg:#4a1f33;
 
-  --glass-bg:rgba(13,27,51,.55);
-  --glass-border:rgba(255,255,255,.12);
+  /* צבעים לטקסט על רקע כחול כהה, וצבע הטקסט על כפתורים מלאים (כתום/ירוק/אדום בהירים) */
+  --blue-ink:#8cc2ff;
+  --purple-ink:#dba8ff;
+  --on-fill:#0b1226;
+
+  --glass-bg:rgba(19,38,77,.92);
+  --glass-border:#2a4580;
 }
 
 /* ─── Scrollbar ───────────────────────────── */
@@ -350,25 +354,112 @@ table{border-collapse:separate;border-spacing:0}
   .tc-page-title{font-size:19px}
   .hero-search{font-size:15px;padding:14px 46px 14px 16px}
 }
+
+/* ═════ Workshop-catalog skin: warm paper, ink, safety-orange, crisp edges ═════ */
+:root{--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-xl:10px;--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+body{background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:28px 28px;background-attachment:fixed;background-color:var(--bg)}
+.dark body,body.dark{background-image:linear-gradient(rgba(140,180,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(140,180,255,.06) 1px,transparent 1px)}
+.glass,.toolbar-panel{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1.5px solid var(--text)}
+.dark .glass,.dark .toolbar-panel{border-color:var(--border2)}
+.card-md,.card-sm,.brand-card,.menu-panel{box-shadow:3px 3px 0 var(--border2);border:1.5px solid var(--text)}
+.dark .card-md,.dark .card-sm,.dark .brand-card,.dark .menu-panel{border-color:var(--border2);box-shadow:3px 3px 0 #040b1c}
+.brand-card:hover,.bento-tile:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--primary);border-color:var(--text)}
+.bento-tile{border-radius:var(--radius-lg);transform:none!important}
+.bento-tile .glow-layer{display:none}
+.btn,.tool-btn,.hdr-btn,.icon-btn,.menu-item{border-radius:var(--radius-md)}
+.btn-primary,.tool-btn.active,.hdr-btn.on{background:var(--primary);color:#fff;border:1.5px solid var(--text);box-shadow:2px 2px 0 var(--text)}
+.dark .btn-primary,.dark .tool-btn.active,.dark .hdr-btn.on{color:var(--on-fill);border-color:#040b1c;box-shadow:2px 2px 0 #040b1c}
+.btn-primary:hover,.tool-btn.active:hover{background:var(--primary-dark);color:#fff}
+.dark .btn-primary:hover,.dark .tool-btn.active:hover{color:var(--on-fill)}
+.btn-primary:active{transform:translate(2px,2px);box-shadow:none}
+.tc-page-title,.tc-section-title{letter-spacing:0;font-weight:700}
+.tc-page-title{border-inline-start:6px solid var(--primary);padding-inline-start:12px}
+.tc-table thead th{background:var(--text);color:var(--card);text-transform:none;font-size:12px;letter-spacing:.3px;border-bottom:0}
+.dark .tc-table thead th{background:var(--card2);color:var(--text);border-bottom:2px solid var(--primary)}
+.tc-table thead th input{color:inherit}
+.tc-table tbody td{font-variant-numeric:tabular-nums}
+.tc-table tbody td:nth-child(n+4){font-family:var(--mono);font-size:12.5px}
+.tc-meta,.tt::after{font-family:var(--mono)}
+.hero-search{border:1.5px solid var(--text);border-radius:var(--radius-md);box-shadow:4px 4px 0 var(--border2)}
+.hero-search:focus{border-color:var(--primary);box-shadow:4px 4px 0 var(--primary)!important}
+.badge,.badge-hidden{border-radius:3px;text-transform:none}
+.air-canvas{opacity:.18}
+.login-bg,.dark .login-bg{background:var(--bg)}
+.login-blob-a,.login-blob-b,.login-blob-c,.dark .login-blob-a,.dark .login-blob-b,.dark .login-blob-c{background:var(--primary);opacity:.12!important;border-radius:0!important;filter:none!important}
+input:focus,textarea:focus,select:focus{border-radius:var(--radius-md)}
+
+/* ═════ מצב כהה: צבעים קבועים שכתובים בתוך הרכיבים ממופים לצבעי הכחול הכהה (מצב בהיר נשאר ללא שינוי) ═════ */
+/* תפריט הצד: חיצי הזזה ↑↓, דגם נבחר, כפתורי + וצבע המותג בטקסט. נכתבים לפי המבנה כדי שיעבדו עם כל צבע מותג */
+.dark aside button[aria-label^="הזז"]:not(:disabled):not([style*="solid rgb(255, 255, 255)"]){color:#cfe1ff!important;border-color:#7ea6e0!important}
+.dark aside div[style*="border-right: 3px solid rgb("]{background:rgba(110,160,255,.24)!important;color:#fff!important}
+.dark aside button[style*="line-height: 1"][style*="font-weight: bold"]:not([aria-label]),.dark aside button[style*="border-top: 1px dashed"][style*="width: 100%"]{color:var(--blue-ink)!important}
+.dark div[style*="font-size: 11.5px"][style*="font-weight: 700"]:not([style*="text-align"]){color:var(--blue-ink)!important}
+/* טקסט על כפתור מלא בצבע בהיר (כתום/ירוק/אדום): טקסט כהה במקום לבן */
+.dark [style*="background: var(--primary)"],
+.dark [style*="background: var(--accent)"],
+.dark [style*="background: var(--orange)"],
+.dark [style*="background: var(--red)"],
+.dark [style*="background: var(--green)"],
+.dark [style*="background: var(--cyan)"]{color:var(--on-fill)!important}
+.dark [style*="background: rgb(154, 165, 177)"]{color:var(--on-fill)!important}
+/* כפתור מלא ברקע var(--sub) (כמו "בחר הכל"): טקסט כהה */
+.dark [style*="background: var(--sub)"]{color:var(--on-fill)!important}
+/* שדה החיפוש שבכותרת כתוב לבן קבוע: במצב כהה הופך לשדה כחול כהה */
+.dark [style*="background: rgba(255, 255, 255, 0.93)"]{background:var(--ibg)!important;color:var(--inp)!important;box-shadow:0 0 0 1.5px var(--border2) inset!important}
+.dark input::placeholder,.dark textarea::placeholder{color:#8ea3cc;opacity:1}
+/* ירוק ווצאפ וירוק/כתום מלאים: טקסט כהה במקום לבן. כפתור לבן עם טקסט ירוק מקבל ירוק כהה */
+.dark [style*="background: rgb(37, 211, 102)"],.dark [style*="background: rgb(37, 211, 102)"] *,
+.dark [style*="background: rgb(76, 175, 80)"],.dark [style*="background: rgb(255, 152, 0)"]{color:var(--on-fill)!important}
+.dark [style*="background: rgb(255, 255, 255)"][style*="color: rgb(37, 211, 102)"]{color:#0b6b35!important}
+/* טקסט בצבעים קבועים */
+.dark [style*=" color: rgb(21, 101, 192)"],.dark [style^="color: rgb(21, 101, 192)"]{color:var(--blue-ink)!important}
+.dark [style*=" color: rgb(26, 86, 160)"],.dark [style^="color: rgb(26, 86, 160)"]{color:var(--blue-ink)!important}
+.dark [style*=" color: rgb(16, 67, 160)"],.dark [style^="color: rgb(16, 67, 160)"]{color:var(--blue-ink)!important}
+.dark [style*=" color: rgb(123, 31, 162)"],.dark [style^="color: rgb(123, 31, 162)"]{color:var(--purple-ink)!important}
+.dark [style*=" color: rgb(229, 57, 53)"],.dark [style^="color: rgb(229, 57, 53)"]{color:var(--red)!important}
+.dark [style*=" color: rgb(198, 40, 40)"],.dark [style^="color: rgb(198, 40, 40)"]{color:var(--red)!important}
+.dark [style*=" color: rgb(46, 125, 50)"],.dark [style^="color: rgb(46, 125, 50)"]{color:#7be09a!important}
+.dark [style*=" color: rgb(27, 94, 32)"],.dark [style^="color: rgb(27, 94, 32)"]{color:#7be09a!important}
+.dark [style*=" color: rgb(230, 81, 0)"],.dark [style^="color: rgb(230, 81, 0)"]{color:#ffa766!important}
+.dark [style*=" color: rgb(245, 124, 0)"],.dark [style^="color: rgb(245, 124, 0)"]{color:#ffb066!important}
+.dark [style*=" color: rgb(184, 134, 11)"],.dark [style^="color: rgb(184, 134, 11)"]{color:#f0c860!important}
+.dark [style*=" color: rgb(121, 85, 72)"],.dark [style^="color: rgb(121, 85, 72)"]{color:#d9bcae!important}
+.dark [style*=" color: rgb(84, 110, 122)"],.dark [style^="color: rgb(84, 110, 122)"]{color:#b3c6d6!important}
+.dark [style*=" color: rgb(96, 125, 139)"],.dark [style^="color: rgb(96, 125, 139)"]{color:#b8cad6!important}
+/* רקעים בהירים קבועים */
+.dark [style*="background: rgb(227, 242, 253)"],.dark [style*="background-color: rgb(227, 242, 253)"]{background:#1a3a6e!important}
+.dark [style*="background: rgb(232, 245, 233)"],.dark [style*="background-color: rgb(232, 245, 233)"]{background:#12403c!important}
+.dark [style*="background: rgb(255, 248, 225)"],.dark [style*="background-color: rgb(255, 248, 225)"]{background:#3b3517!important}
+.dark [style*="background: rgb(255, 235, 238)"],.dark [style*="background-color: rgb(255, 235, 238)"]{background:#4a2234!important}
+.dark [style*="background: rgb(243, 229, 245)"],.dark [style*="background-color: rgb(243, 229, 245)"]{background:#38244f!important}
+.dark [style*="background: rgb(255, 243, 224)"],.dark [style*="background-color: rgb(255, 243, 224)"]{background:#40341a!important}
+.dark [style*="background: rgb(255, 243, 243)"],.dark [style*="background-color: rgb(255, 243, 243)"]{background:#4a2234!important}
+.dark [style*="background: rgb(245, 245, 245)"],.dark [style*="background-color: rgb(245, 245, 245)"]{background:#1b3262!important}
+.dark [style*="background: rgb(236, 239, 241)"],.dark [style*="background-color: rgb(236, 239, 241)"]{background:#1b3262!important}
+.dark [style*="background: rgb(249, 250, 251)"],.dark [style*="background-color: rgb(249, 250, 251)"]{background:#172c58!important}
+.dark [style*="background: rgb(229, 231, 235)"],.dark [style*="background-color: rgb(229, 231, 235)"]{background:#2a4580!important}
+.dark [style*="background: rgb(200, 230, 201)"],.dark [style*="background-color: rgb(200, 230, 201)"]{background:#1d5a48!important}
+.dark [style*="background: rgb(165, 214, 167)"],.dark [style*="background-color: rgb(165, 214, 167)"]{background:#2c6e55!important}
+.dark [style*="background: rgb(255, 224, 130)"],.dark [style*="background-color: rgb(255, 224, 130)"]{background:#6b5a16!important}
 </style>
+<style id="tadiran-enterprise-ui">
+:root{--bg:#f4f7fb;--card:#fff;--card2:#f7f9fc;--text:#14213d;--text2:#34445f;--sub:#66758f;--border:#dfe6ef;--border2:#c8d3e1;--inp:#17243d;--row1:#fff;--row2:#f8fafc;--hi:#fff7d6;--sel:#e7f7ef;--sidebar:#fff;--ibg:#fff;--shadow:rgba(17,42,76,.08);--shadow2:rgba(17,42,76,.16);--primary:#0057a8;--primary-dark:#003f7d;--primary-light:#e7f2fc;--accent:#00a4d6;--cyan:#00a4d6;--cyan-glow:rgba(0,164,214,.22);--green:#14804a;--green-bg:#eaf7f0;--orange:#b85f00;--orange-bg:#fff4e5;--red:#c9363e;--red-bg:#fff0f1;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:22px;--glass-bg:rgba(255,255,255,.96);--glass-border:#dfe6ef}
+.dark{--bg:#08182b;--card:#102640;--card2:#17314f;--text:#f2f7ff;--text2:#d5e1f0;--sub:#9eb0c8;--border:#284460;--border2:#3b5c78;--inp:#f7fbff;--row1:#102640;--row2:#142c49;--hi:#493f1e;--sel:#123f3b;--sidebar:#0d223a;--ibg:#0b1f36;--shadow:rgba(0,0,0,.25);--shadow2:rgba(0,0,0,.42);--primary:#42a5f5;--primary-dark:#2196e5;--primary-light:#173b5b;--accent:#42cbe8;--cyan:#42cbe8;--cyan-glow:rgba(66,203,232,.24);--green:#58d68d;--green-bg:#123c32;--orange:#ffbd66;--orange-bg:#47361c;--red:#ff7f87;--red-bg:#492329;--glass-bg:rgba(15,35,59,.96);--glass-border:#284660}
+html{scroll-behavior:smooth}body{background:var(--bg)!important;background-image:none!important;font-family:'IBM Plex Sans Hebrew','Segoe UI',Arial,sans-serif!important;line-height:1.55}button,input,textarea,select{font:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(0,164,214,.35);outline-offset:2px}
+.glass,.toolbar-panel{backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%);border:1px solid var(--glass-border);box-shadow:0 6px 24px var(--shadow)}.card-sm,.card-md,.brand-card,.menu-panel{border:1px solid var(--border);box-shadow:0 4px 16px var(--shadow);border-radius:var(--radius-md)}.card-md{box-shadow:0 8px 28px var(--shadow)}.brand-card:hover,.bento-tile:hover{transform:translateY(-3px)!important;box-shadow:0 14px 32px var(--shadow2);border-color:var(--accent)}.bento-tile{border-radius:var(--radius-lg)}.bento-tile .glow-layer{display:block}
+.btn,.tool-btn,.hdr-btn,.icon-btn,.menu-item{border-radius:10px}.btn{min-height:38px}.btn-sm{min-height:32px}.btn-primary,.tool-btn.active,.hdr-btn.on{background:linear-gradient(135deg,var(--primary),#087ac2);color:#fff;border:0;box-shadow:0 5px 14px rgba(0,87,168,.22)}.btn-primary:hover,.tool-btn.active:hover{background:linear-gradient(135deg,var(--primary-dark),var(--primary))}.tc-page-title{border:0;padding:0;font-size:26px;font-weight:800}.tc-section-title{font-size:16px}.tc-sub-title{font-size:13px;color:var(--text2)}
+.hero-search{border:1px solid var(--border2);border-radius:16px;box-shadow:0 10px 28px var(--shadow);min-height:56px;background:var(--card)}.hero-search:focus{border-color:var(--accent)!important;box-shadow:0 10px 30px var(--shadow),0 0 0 4px rgba(0,164,214,.15)!important}.menu-panel{padding:8px;min-width:260px}.menu-item{padding:10px 12px}.menu-item:hover,.tool-btn:hover{background:var(--primary-light);color:var(--primary)}.toolbar-panel{padding:12px;border-radius:14px}.tool-btn{min-height:38px}
+.tc-table{border-collapse:separate;border-spacing:0}.tc-table thead th{background:#eaf1f8;color:#28415f;border-bottom:1px solid var(--border2);font-size:12px;text-transform:none;letter-spacing:0;padding:12px;z-index:3}.dark .tc-table thead th{background:#173653;color:#eaf4ff}.tc-table tbody td{padding:11px 12px}.tc-table tbody tr:hover{background:var(--primary-light)!important}.tc-table tbody td:nth-child(n+4){font-family:inherit;font-size:13.5px}.badge,.badge-hidden{border-radius:999px}.tc-meta{font-family:inherit}.empty-state{border:1px dashed var(--border2);border-radius:14px;background:var(--card2)}
+.login-bg,.dark .login-bg{background:radial-gradient(circle at 85% 12%,rgba(0,164,214,.16),transparent 30%),linear-gradient(150deg,var(--bg),var(--primary-light))}.login-blob-a,.login-blob-b,.login-blob-c,.dark .login-blob-a,.dark .login-blob-b,.dark .login-blob-c{border-radius:50%!important;filter:blur(78px)!important;opacity:.18!important;background:var(--accent)}.air-canvas{opacity:.23}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.air-canvas{display:none}}@media(max-width:640px){.tc-page-title{font-size:22px}.hero-search{min-height:50px}.menu-panel{position:fixed;top:58px;left:8px;right:8px;min-width:0;max-height:calc(100vh - 76px)}.tool-btn{min-width:40px;min-height:40px;justify-content:center}.tc-table thead th,.tc-table tbody td{padding:9px 8px}.brand-card:hover,.bento-tile:hover{transform:none!important}.tt::after,.tt::before{display:none}}
+</style>
+
 </head>
 <body>
 <div id="root"></div>
 
-<script>
-  firebase.initializeApp({
-    apiKey:"AIzaSyA5SsSCkhQg1R5bi5FitJeB9uzrNm-1L8o",
-    authDomain:"helkey-hiluf.firebaseapp.com",
-    projectId:"helkey-hiluf",
-    storageBucket:"helkey-hiluf.firebasestorage.app",
-    messagingSenderId:"622794251696",
-    appId:"1:622794251696:web:aafcaf67b729d653de4a75"
-  });
-  window._db = firebase.firestore();
-  // Staff sign-in lives in memory only: closing/reloading the tab signs out, so a
-  // forgotten session on a shared computer can never give write access to the next person.
-  if (firebase.auth) { window._auth = firebase.auth(); window._auth.setPersistence(firebase.auth.Auth.Persistence.NONE).catch(function(){}); }
-</script>
+<script src="js/config.js?v=sb9"></script>
+<script src="js/supabasedb.js?v=sb9"></script>
 
 <script>
   Babel.registerPreset("my-react-env", {
@@ -379,15 +470,15 @@ table{border-collapse:separate;border-spacing:0}
   });
 </script>
 
-<script type="text/babel" data-presets="my-react-env" src="js/constants.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/security.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/firebase.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/helpers.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/components.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/modals.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/ModelView.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/compare.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/makat_review.js?v=1791654145"></script>
-<script type="text/babel" data-presets="my-react-env" src="js/App.js?v=1791654145"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/constants.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/storage.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/helpers.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/backup.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/components.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/modals.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/ModelView.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/compare.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/makat_review.js?v=sb9"></script>
+<script type="text/babel" data-presets="my-react-env" src="js/App.js?v=sb9"></script>
 </body>
 </html>

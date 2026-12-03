@@ -29,19 +29,10 @@ const DEFAULT_TIPS = [
 
 const DEFAULT_DISCLAIMER = '⚠️ יש לבדוק פיזית שהמק"ט תואם לחלק לפני הזמנה. המידע במערכת הוא לעיון בלבד ואינו מהווה אחריות. במקרה של אי-התאמה, לחץ על "דווח שגיאה".';
 
-// Default users list — admin can add/remove/rename
-const DEFAULT_USERS = [
-  {id:'admin',   label:'מנהל',   pass:'admin1234',   role:'admin'},
-  {id:'editor1', label:'עורך 1', pass:'editor1234',  role:'editor'},
-  {id:'editor2', label:'עורך 2', pass:'editor2222',  role:'editor'},
-  {id:'viewer1', label:'צופה 1', pass:'tadir123',    role:'viewer'},
-];
-
 const INIT = () => ({
-  users: DEFAULT_USERS,
   waDefaults:['nameHe','tadPn'],
-  welcomeTitle:'ברוך הבא לקטלוג חלקי חילוף למערכות VRF',
-  welcomeSub:'תחת המותג תדיראן',
+  welcomeTitle:'ברוך הבא לקטלוג חלקי חילוף',
+  welcomeSub:'חיפוש מהיר של חלקים לפי דגם ומק"ט',
   disclaimer:DEFAULT_DISCLAIMER,
   partsDisclaimer: DEFAULT_DISCLAIMER,
   tips: DEFAULT_TIPS,

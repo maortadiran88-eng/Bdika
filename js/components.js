@@ -1,41 +1,19 @@
 // ══════════ LOGIN ══════════
 function LoginScreen({data,onLogin}){
-  const[pwd,setPwd]=useState('');const[err,setErr]=useState('');const[exiting,setExiting]=useState(false);
-  const[busy,setBusy]=useState(false);const[lock,setLock]=useState(loginLockLeft());
-  // countdown while locked out after repeated wrong passwords
-  useEffect(()=>{
-    if(lock<=0)return;
-    const t=setInterval(()=>setLock(loginLockLeft()),1000);
-    return()=>clearInterval(t);
-  },[lock>0]);
+  const[pwd,setPwd]=useState('');const[err,setErr]=useState(data.bootError||'');const[exiting,setExiting]=useState(false);const[busy,setBusy]=useState(false);
   const submit=async()=>{
-    if(exiting||busy)return;
-    const left=loginLockLeft();
-    if(left>0){setLock(left);return;}
-    const users=data.users||DEFAULT_USERS;
-    if(users.some(isHashed)&&!pwSecure()){setErr('כניסה דורשת חיבור מאובטח (HTTPS)');return;}
-    setBusy(true);
-    let res;
-    try{ res=await resolveLogin(users,pwd,!!data.secure,fbStaffLogin); }
-    catch(e){ setErr('שגיאה באימות — נסה שוב'); setBusy(false); return; }
-    setBusy(false);
-    if(res.ok){
-      loginSucceeded();
+    if(exiting||busy||!pwd)return;
+    setBusy(true);setErr('');
+    try{
+      // הסיסמה נבדקת בשרת (Supabase) ולא בדפדפן. מתקבל תפקיד ושם משתמש
+      const r=await SB.login(pwd);
+      if(!r){setErr('סיסמה שגויה');setBusy(false);return;}
       // Fade/scale the login screen out first, then hand off — so the
       // transition into the home screen feels like one continuous screen
       // instead of an abrupt swap.
       setExiting(true);
-      setTimeout(()=>onLogin(res.role,res.id,res.label), 480);
-    }
-    else if(res.reason==='toomany'){ setErr('יותר מדי ניסיונות — נסה שוב מאוחר יותר'); }
-    else if(res.reason==='network'){ setErr('אין חיבור לשרת — נסה שוב'); }
-    else if(res.reason==='noauth'){ setErr('כניסת צוות לא זמינה (Firebase Auth) — פנה למנהל המערכת'); }
-    else{
-      loginFailed();
-      const l=loginLockLeft();
-      setLock(l);
-      setErr(l>0?'יותר מדי ניסיונות שגויים':'סיסמה שגויה');
-    }
+      setTimeout(()=>onLogin(r.role,r.id,r.label), 480);
+    }catch(e){setErr(e.message||'שגיאה בהתחברות');setBusy(false);}
   };
   return(
     <div className="login-bg" style={{position:'fixed',inset:0,overflow:'hidden',display:'flex',alignItems:'center',justifyContent:'center',padding:20,direction:'rtl'}}>
@@ -58,8 +36,7 @@ function LoginScreen({data,onLogin}){
             <input type="password" value={pwd} onChange={e=>{setPwd(e.target.value);setErr('');}} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder="הזן סיסמת כניסה" autoFocus
               style={{width:'100%',padding:'13px 16px',borderRadius:12,border:`1.5px solid ${err?'var(--red)':'var(--border2)'}`,fontSize:15,textAlign:'center',marginBottom:err?8:16,outline:'none',boxSizing:'border-box',background:'var(--ibg)',color:'var(--inp)'}}/>
             {err&&<div style={{color:'var(--red)',fontSize:12.5,marginBottom:14,fontWeight:700}}>⚠ {err}</div>}
-            {lock>0&&<div style={{color:'var(--orange)',fontSize:12,marginBottom:12,fontWeight:600}}>נסה שוב בעוד {lock} שניות</div>}
-            <button onClick={submit} disabled={busy||lock>0} style={{width:'100%',padding:'13px',fontSize:15.5,marginBottom:22,borderRadius:12,border:'none',background:'var(--primary)',color:'#fff',fontWeight:800,cursor:(busy||lock>0)?'default':'pointer',opacity:(busy||lock>0)?.6:1,boxShadow:'0 8px 20px var(--cyan-glow)'}}>
+            <button onClick={submit} style={{width:'100%',padding:'13px',fontSize:15.5,marginBottom:22,borderRadius:12,border:'none',background:'var(--primary)',color:'#fff',fontWeight:800,cursor:'pointer',boxShadow:'0 8px 20px var(--cyan-glow)'}}>
               {busy?'בודק...':'כניסה למערכת ←'}
             </button>
 
@@ -68,7 +45,7 @@ function LoginScreen({data,onLogin}){
             ⚠️ {data.disclaimer||'מערכת זו מיועדת לשימוש עובדי תדיראן בלבד.'}
           </div>
         </div>
-        <div style={{textAlign:'center',color:'var(--sub)',fontSize:11.5,marginTop:16,fontWeight:500}}>Tadiran VRF · Professional Spare Parts Catalog</div>
+        <div style={{textAlign:'center',color:'var(--sub)',fontSize:11.5,marginTop:16,fontWeight:500}}>Tadiran · Professional Spare Parts Catalog</div>
       </div>
       </div>
     </div>
@@ -147,20 +124,6 @@ function TechRequestBox({loginRole}){
   );
 }
 
-// ══════════ TECH SITE LINK ══════════
-function TechSiteLink(){
-  return(
-    <div style={{marginBottom:16}}>
-      <button onClick={()=>{if(confirm('לעבור לאתר הטכנאים?\nhttps://maortadiran88-eng.github.io/GREE/'))window.open('https://maortadiran88-eng.github.io/GREE/','_blank');}}
-        style={{width:'100%',padding:'11px 16px',background:'var(--card)',border:'2px solid #1565c030',borderRadius:12,cursor:'pointer',display:'flex',alignItems:'center',gap:10,boxShadow:'0 1px 4px var(--shadow)',color:'var(--text)',fontSize:13,fontWeight:'bold'}}>
-        <span style={{fontSize:20}}>🔧</span>
-        <span style={{flex:1,textAlign:'right'}}>אתר הטכנאים</span>
-        <span style={{color:'#1565c0',fontSize:12}}>→ לחץ לכניסה</span>
-      </button>
-    </div>
-  );
-}
-
 // ══════════ HOME SCREEN ══════════
 function HomeScreen({data,onNav,recent,favorites,onToggleFav,loginRole,reports,techRequests,alerts,onOpenSidebar,query,setQuery,onOpenBrand,results,canSeeHidden}){
   const visBrands=data.brands.filter(b=>canSeeHidden||!b.hidden);
@@ -184,7 +147,7 @@ function HomeScreen({data,onNav,recent,favorites,onToggleFav,loginRole,reports,t
       {/* ── HERO ── */}
       <div style={{position:'relative',textAlign:'center',padding:'34px 12px 30px'}}>
         <div style={{position:'relative',zIndex:1}}>
-          <div className="tc-page-title" style={{fontSize:26,marginBottom:6}}>קטלוג חלקי חילוף VRF</div>
+          <div className="tc-page-title" style={{fontSize:26,marginBottom:6}}>קטלוג חלקי חילוף</div>
           <div className="tc-body" style={{marginBottom:22,color:'var(--sub)'}}>חיפוש חלקי חילוף לפי מק"ט, דגם או שם חלק</div>
 
           <div className="hero-search-wrap">
@@ -199,9 +162,18 @@ function HomeScreen({data,onNav,recent,favorites,onToggleFav,loginRole,reports,t
         </div>
       </div>
 
+      {/* ── קטלוג מזגנים 2026 (נפתח בלשונית חדשה) ── */}
+      <Reveal style={{marginBottom:26,textAlign:'center'}}>
+        <a href="https://online.anyflip.com/uzme/xmhh/mobile/index.html" target="_blank" rel="noopener noreferrer"
+          style={{display:'inline-flex',alignItems:'center',gap:12,padding:'14px 30px',borderRadius:'var(--radius-md)',background:'var(--primary)',color:'#fff',fontWeight:800,fontSize:16,textDecoration:'none',boxShadow:'0 6px 18px var(--cyan-glow)',maxWidth:'100%'}}>
+          <span style={{fontSize:22}}>📖</span>
+          <span>קטלוג מזגנים 2026</span>
+          <span style={{fontSize:13,opacity:.8}}>↗</span>
+        </a>
+      </Reveal>
       {/* ── BRAND BENTO GRID ── */}
       <Reveal style={{marginBottom:30}}>
-        <div className="tc-sub-title" style={{textAlign:'center',marginBottom:14}}>או בחר מותג</div>
+        <div className="tc-sub-title" style={{textAlign:'center',marginBottom:14}}>או בחר שנתון</div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:14,maxWidth:760,margin:'0 auto'}}>
           {visBrands.map((b,bi)=>{
             const st=brandStats(b);
@@ -259,7 +231,7 @@ function HomeScreen({data,onNav,recent,favorites,onToggleFav,loginRole,reports,t
 
       {/* Quick stats strip */}
       <Reveal style={{display:'flex',gap:10,marginBottom:22,flexWrap:'wrap',justifyContent:'center'}}>
-        {[['❄️','דגמים',total],['🔩','חלקים',totalParts.toLocaleString()],['🏷️','מותגים',data.brands.length]].map(([ic,lb,v])=>(
+        {[['❄️','דגמים',total],['🔩','חלקים',totalParts.toLocaleString()],['🏷️','שנתונים',data.brands.length]].map(([ic,lb,v])=>(
           <div key={lb} style={{display:'flex',alignItems:'center',gap:7,color:'var(--sub)',fontSize:12.5}}>
             <span>{ic}</span><strong style={{color:'var(--text)'}}>{v}</strong><span>{lb}</span>
           </div>
@@ -267,13 +239,22 @@ function HomeScreen({data,onNav,recent,favorites,onToggleFav,loginRole,reports,t
       </Reveal>
 
       <TechRequestBox loginRole={loginRole}/>
-      <TechSiteLink/>
     </div>
   );
 }
 
 // ══════════ SIDEBAR BRAND ══════════
-function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav,onNav,onAddModel,onDelModel,onAddCat,onEditCat,onDelCat,onAddSubCat,onEditSubCat,onDelSubCat,sidebarFilter,compareList,onToggleCompare}){
+// ══════════ כפתורי הזזה: ↑ מעלה ↓ מוריד (מנהל בלבד) ══════════
+function MoveBtns({onUp,onDown,canUp,canDown,color,what}){
+  const btn=(ok,fn,txt,tip)=>(
+    <button type="button" disabled={!ok} aria-label={tip+' '+what} title={ok?tip+' '+what:''}
+      onClick={e=>{e.stopPropagation();if(ok)fn();}}
+      style={{background:'none',border:'1px solid '+(ok?color:'transparent'),color:ok?color:'var(--sub)',borderRadius:4,width:20,height:20,lineHeight:'16px',padding:0,margin:0,cursor:ok?'pointer':'default',fontSize:13,fontWeight:'bold',opacity:ok?1:.3,flexShrink:0}}>{txt}</button>
+  );
+  return <span onClick={e=>e.stopPropagation()} style={{display:'inline-flex',gap:2,alignItems:'center',flexShrink:0,margin:'0 3px'}}>{btn(canUp,onUp,'↑','הזז למעלה')}{btn(canDown,onDown,'↓','הזז למטה')}</span>;
+}
+
+function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav,onNav,onAddModel,onDelModel,onAddCat,onEditCat,onDelCat,onAddSubCat,onEditSubCat,onDelSubCat,sidebarFilter,compareList,onToggleCompare,canMoveUp,canMoveDown,onMoveBrand,onMoveCat,onMoveSub,onMoveModel,editMode,onDelBrand}){
   const[open,setOpen]=useState(false);const[openCats,setOpenCats]=useState({});const[openSubs,setOpenSubs]=useState({});
   const[addingMod,setAddingMod]=useState(null);const[newModName,setNewModName]=useState('');
   const[editCat,setEditCat]=useState(null);const[addingCat,setAddingCat]=useState(false);const[newCatName,setNewCatName]=useState('');
@@ -334,6 +315,10 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
 
   const renderModelRow=(m,cid,scid)=>{
     const inCompare=compareList&&compareList.some(x=>x.mid===m.id);
+    // המיקום של הדגם ברשימה המלאה (קטגוריה או תת-קטגוריה), כדי לדעת אם אפשר לזוז למעלה/למטה
+    const catObj=brand.categories.find(x=>x.id===cid);
+    const siblings=scid?((catObj?.subCategories||[]).find(x=>x.id===scid)?.models||[]):(catObj?.models||[]);
+    const mi=siblings.findIndex(x=>x.id===m.id);
     return(
       <div key={m.id} style={{display:'flex',alignItems:'center',borderBottom:'1px solid var(--border)'}}>
         <div onClick={()=>onNav(brand.id,cid,m.id,scid)}
@@ -345,6 +330,7 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
             <div style={{fontSize:10,color:'#7b1fa2',marginTop:2,fontWeight:'bold'}}>≡ {(m.synonyms||[]).filter(s=>s.toLowerCase().includes(sidebarFilter.toLowerCase())).join(', ')}</div>
           )}
         </div>
+        {admin&&editMode&&!sidebarFilter&&onMoveModel&&mi>=0&&<MoveBtns color={brand.color} what={'את הדגם '+m.name} canUp={mi>0} canDown={mi<siblings.length-1} onUp={()=>onMoveModel(cid,scid,m.id,-1)} onDown={()=>onMoveModel(cid,scid,m.id,1)}/>}
         {onToggleCompare&&(
           <button onClick={()=>onToggleCompare(brand.id,cid,m.id)} title={inCompare?'הסר מהשוואה':'הוסף להשוואה'}
             style={{background:'none',border:'none',fontSize:14,cursor:'pointer',padding:'0 3px',color:inCompare?'#e65100':'var(--sub)',fontWeight:'bold'}}>
@@ -352,7 +338,7 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
           </button>
         )}
         <button onClick={()=>onToggleFav(m.id)} style={{background:'none',border:'none',fontSize:13,cursor:'pointer',padding:'0 4px'}}>{favorites.has(m.id)?'⭐':'☆'}</button>
-        {admin&&<button onClick={()=>onDelModel(cid,m.id,scid)} style={{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:13,padding:'0 8px'}}>🗑</button>}
+        {admin&&editMode&&<button aria-label={'מחק את הדגם '+m.name} onClick={()=>onDelModel(cid,m.id,scid)} style={{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:13,padding:'0 8px'}}>🗑</button>}
       </div>
     );
   };
@@ -361,11 +347,13 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
     <div style={{borderBottom:'1px solid var(--border)'}}>
       <div onClick={()=>setOpen(v=>!v)} style={{padding:'11px 14px',background:brand.color,color:'#fff',display:'flex',alignItems:'center',cursor:'pointer',userSelect:'none',gap:6}}>
         <span style={{flex:1,fontWeight:'bold',fontSize:14}}>{brand.name}</span>
+        {admin&&editMode&&!sidebarFilter&&onMoveBrand&&<MoveBtns color="#fff" what="את המותג" canUp={!!canMoveUp} canDown={!!canMoveDown} onUp={()=>onMoveBrand(-1)} onDown={()=>onMoveBrand(1)}/>}
+        {admin&&editMode&&onDelBrand&&<button type="button" aria-label="מחק את המותג" title="מחק מותג (נשמר בסל המחזור)" onClick={e=>{e.stopPropagation();onDelBrand(brand);}} style={{background:'rgba(255,255,255,.18)',border:'1px solid rgba(255,255,255,.7)',color:'#fff',borderRadius:4,width:24,height:20,lineHeight:'16px',padding:0,margin:'0 3px',cursor:'pointer',fontSize:12,flexShrink:0}}>🗑</button>}
         {brand.hidden && <span title="מותג מוסתר מצופים" style={{fontSize:11,opacity:.9}}>🙈</span>}
         <span style={{fontSize:11,opacity:.8}}>{open?'▲':'▼'}</span>
       </div>
       {open&&<>
-        {brand.categories.map(c=>{
+        {brand.categories.map((c,ci)=>{
           const q=sidebarFilter?sidebarFilter.toLowerCase():'';
           const mm=m=>!q||m.name.toLowerCase().includes(q)||(m.synonyms||[]).some(s=>s.toLowerCase().includes(q));
           const visibleModels=(sidebarFilter?c.models.filter(mm):c.models).filter(m=>canSeeHidden||!m.hidden);
@@ -388,11 +376,12 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
                    </div>
                 }
                 {admin&&editCat?.id!==c.id&&(
-                  <div style={{display:'flex',flexShrink:0,paddingLeft:4}}>
+                  <div style={{display:'flex',flexShrink:0,paddingLeft:4,alignItems:'center'}}>
+                    {editMode&&!sidebarFilter&&onMoveCat&&<MoveBtns color={brand.color} what="את הקטגוריה" canUp={ci>0} canDown={ci<brand.categories.length-1} onUp={()=>onMoveCat(c.id,-1)} onDown={()=>onMoveCat(c.id,1)}/>}
                     <button onClick={e=>{e.stopPropagation();startAdd(c.id,null);}} title="הוסף דגם" style={{background:'none',border:'none',color:brand.color,cursor:'pointer',fontSize:20,fontWeight:'bold',padding:'2px 6px',lineHeight:1}}>+</button>
                     <button onClick={e=>{e.stopPropagation();setAddingSub(c.id);setNewSubName('');}} title="הוסף תת-קטגוריה" style={{background:'none',border:'none',color:'#7b1fa2',cursor:'pointer',fontSize:14,padding:'2px 4px'}}>📂</button>
-                    <button onClick={e=>{e.stopPropagation();setEditCat({id:c.id,name:c.name});}} style={{background:'none',border:'none',color:'var(--sub)',cursor:'pointer',fontSize:13,padding:'2px 4px'}}>✏</button>
-                    <button onClick={e=>{e.stopPropagation();onDelCat(c.id);}} style={{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:13,padding:'2px 5px'}}>🗑</button>
+                    {editMode&&<button aria-label="שנה שם לקטגוריה" onClick={e=>{e.stopPropagation();setEditCat({id:c.id,name:c.name});}} style={{background:'none',border:'none',color:'var(--sub)',cursor:'pointer',fontSize:13,padding:'2px 4px'}}>✏</button>}
+                    {editMode&&<button aria-label="מחק את הקטגוריה" onClick={e=>{e.stopPropagation();onDelCat(c.id);}} style={{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:13,padding:'2px 5px'}}>🗑</button>}
                   </div>
                 )}
                 {editor&&!admin&&editCat?.id!==c.id&&(
@@ -413,7 +402,7 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
                 {renderAddBox(c.id,null)}
                 {visibleModels.map(m=>renderModelRow(m,c.id,null))}
                 {!visibleModels.length&&!sidebarFilter&&!subCats.length&&<div style={{padding:'7px 26px',color:'var(--sub)',fontSize:12}}>אין דגמים</div>}
-                {(sidebarFilter?visibleSubs:subCats).map(sc=>{
+                {(sidebarFilter?visibleSubs:subCats).map((sc,si)=>{
                   const scModels=(sidebarFilter?sc.models.filter(mm):sc.models).filter(m=>canSeeHidden||!m.hidden);
                   if(sidebarFilter&&!scModels.length)return null;
                   return(
@@ -432,10 +421,11 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
                            </div>
                         }
                         {admin&&editSub?.id!==sc.id&&(
-                          <div style={{display:'flex',flexShrink:0,paddingLeft:4}}>
+                          <div style={{display:'flex',flexShrink:0,paddingLeft:4,alignItems:'center'}}>
+                            {editMode&&!sidebarFilter&&onMoveSub&&<MoveBtns color="#7b1fa2" what="את תת-הקטגוריה" canUp={si>0} canDown={si<subCats.length-1} onUp={()=>onMoveSub(c.id,sc.id,-1)} onDown={()=>onMoveSub(c.id,sc.id,1)}/>}
                             <button onClick={e=>{e.stopPropagation();startAdd(c.id,sc.id);}} style={{background:'none',border:'none',color:brand.color,cursor:'pointer',fontSize:18,fontWeight:'bold',padding:'2px 5px',lineHeight:1}}>+</button>
-                            <button onClick={e=>{e.stopPropagation();setEditSub({id:sc.id,name:sc.name});}} style={{background:'none',border:'none',color:'var(--sub)',cursor:'pointer',fontSize:12,padding:'2px 4px'}}>✏</button>
-                            <button onClick={e=>{e.stopPropagation();onDelSubCat(c.id,sc.id);}} style={{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:12,padding:'2px 5px'}}>🗑</button>
+                            {editMode&&<button aria-label="שנה שם לתת-קטגוריה" onClick={e=>{e.stopPropagation();setEditSub({id:sc.id,name:sc.name});}} style={{background:'none',border:'none',color:'var(--sub)',cursor:'pointer',fontSize:12,padding:'2px 4px'}}>✏</button>}
+                            {editMode&&<button aria-label="מחק את תת-הקטגוריה" onClick={e=>{e.stopPropagation();onDelSubCat(c.id,sc.id);}} style={{background:'none',border:'none',color:'#e53935',cursor:'pointer',fontSize:12,padding:'2px 5px'}}>🗑</button>}
                           </div>
                         )}
                         {editor&&!admin&&editSub?.id!==sc.id&&(
@@ -474,7 +464,7 @@ function SidebarBrand({brand,sel,editor,admin,canSeeHidden,favorites,onToggleFav
 function CartPanel({cart,data,onRemove,onClear,onClose,waDefaults}){
   const[colSel,setColSel]=useState(new Set(waDefaults));
   const allCols=useMemo(()=>{const s=new Set();cart.forEach(i=>i.columns.forEach(c=>s.add(JSON.stringify({id:c.id,name:c.name}))));return[...s].map(x=>JSON.parse(x));},[cart]);
-  const exportCartPDF=()=>{const w=window.open('','_blank');const rows=cart.map(i=>`<tr><td style="background:#f5f5f5;font-weight:bold">${i.modelName}<br><small>${i.brandName}·${i.catName}</small></td>${i.columns.map(c=>`<td>${i.values[c.id]||''}</td>`).join('')}</tr>`).join('');w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>סל חלקים</title><style>body{font-family:Arial;padding:20px;direction:rtl}table{border-collapse:collapse;width:100%}th{background:#1565c0;color:#fff;padding:8px 10px;text-align:right}td{border:1px solid #ddd;padding:6px 10px;font-size:13px}</style></head><body><h2 style="color:#1565c0">🛒 סל חלקים — ${new Date().toLocaleDateString('he-IL')}</h2><p>${cart.length} פריטים</p><table><thead><tr><th>דגם</th>${cart[0]?.columns.map(c=>`<th>${c.name}</th>`).join('')||''}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print();<\/script></body></html>`);w.document.close();};
+  const exportCartPDF=()=>{const w=window.open('','_blank');const rows=cart.map(i=>`<tr><td style="background:#f5f5f5;font-weight:bold">${escHtml(i.modelName)}<br><small>${escHtml(i.brandName)}·${escHtml(i.catName)}</small></td>${i.columns.map(c=>`<td>${escHtml(i.values[c.id]||'')}</td>`).join('')}</tr>`).join('');w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>סל חלקים</title><style>body{font-family:Arial;padding:20px;direction:rtl}table{border-collapse:collapse;width:100%}th{background:#1565c0;color:#fff;padding:8px 10px;text-align:right}td{border:1px solid #ddd;padding:6px 10px;font-size:13px}</style></head><body><h2 style="color:#1565c0">🛒 סל חלקים — ${new Date().toLocaleDateString('he-IL')}</h2><p>${cart.length} פריטים</p><table><thead><tr><th>דגם</th>${cart[0]?.columns.map(c=>`<th>${escHtml(c.name)}</th>`).join('')||''}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print();<\/script></body></html>`);w.document.close();};
   const sendCartWA=()=>{const activeCols=allCols.filter(c=>colSel.has(c.id));const hdr=`🛒 *סל חלקים*\n${new Date().toLocaleDateString('he-IL')}\n${'─'.repeat(28)}`;const lines=cart.map((item,i)=>{const vals=activeCols.map(c=>{const v=(item.values[c.id]||'').trim();return v?`${c.name}: ${v}`:'';}).filter(Boolean);return`*${i+1}.* [${item.modelName}] ${vals.join(' | ')}`;}).join('\n');window.open('https://wa.me/?text='+encodeURIComponent(`${hdr}\n\n${lines}\n\n_סה"כ ${cart.length} פריטים_`),'_blank');};
   return(
     <Modal onClose={onClose} wide title="🛒 סל חלקים">

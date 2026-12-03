@@ -17,19 +17,19 @@ function WaEditorModal({brand,cat,model,selRows,defaultCols,onClose}){
       const hasData=pdfCols.some(col=>(p.values[col.id]||'').trim()!=='');
       if(!hasData)return'';
       return`<tr style="${p.discontinued?'opacity:.75':''}">
-        ${pdfCols.map(col=>`<td style="${p.discontinued?'color:var(--red);text-decoration:line-through;':''}">${p.values[col.id]||''}</td>`).join('')}
+        ${pdfCols.map(col=>`<td style="${p.discontinued?'color:var(--red);text-decoration:line-through;':''}">${escHtml(p.values[col.id]||'')}</td>`).join('')}
         <td>${p.discontinued?'<span style="color:var(--red);font-weight:bold;background:var(--red-bg);padding:2px 6px;border-radius:4px">⛔ הופסק</span>':''}</td>
       </tr>`;
     }).filter(Boolean).join('');
-    w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>${model.name} — נבחרים</title>
-      <style>body{font-family:Arial;padding:30px;color:#1a1a2a;direction:rtl}h1{color:${brand.color};font-size:20px}
+    w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>${escHtml(model.name)} — נבחרים</title>
+      <style>body{font-family:Arial;padding:30px;color:#1a1a2a;direction:rtl}h1{color:${escHtml(brand.color)};font-size:20px}
       table{border-collapse:collapse;width:100%;margin-top:14px;font-size:13px}
-      th{background:${brand.color};color:#fff;padding:9px 12px;text-align:right}
+      th{background:${escHtml(brand.color)};color:#fff;padding:9px 12px;text-align:right}
       td{border:1px solid #e5e7eb;padding:7px 12px}tr:nth-child(even){background:#f9fafb}
       @page{margin:20mm}</style></head>
-      <body><h1>🔧 ${brand.name} — ${model.name}</h1>
-      <p style="color:#6b7280">${cat.name} · ${sp.length} פריטים נבחרו</p>
-      <table><thead><tr>${pdfCols.map(col=>`<th>${col.name}</th>`).join('')}<th>סטטוס</th></tr></thead>
+      <body><h1>🔧 ${escHtml(brand.name)} — ${escHtml(model.name)}</h1>
+      <p style="color:#6b7280">${escHtml(cat.name)} · ${sp.length} פריטים נבחרו</p>
+      <table><thead><tr>${pdfCols.map(col=>`<th>${escHtml(col.name)}</th>`).join('')}<th>סטטוס</th></tr></thead>
       <tbody>${rows}</tbody></table>
       <p style="font-size:11px;color:#94a3b8;margin-top:8px">${new Date().toLocaleDateString('he-IL')} ${new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}</p>
       <script>window.onload=()=>window.print();<\/script></body></html>`);
@@ -164,7 +164,7 @@ function BulkDeleteModal({data,onDelete,onClose}){
   const toggle=k=>setSel(p=>{const n=new Set(p);n.has(k)?n.delete(k):n.add(k);return n;});
   return(
     <Modal onClose={onClose} wide title="🗑 מחיקה מרובה">
-      <div style={{background:'var(--red-bg)',borderRadius:8,padding:'10px 14px',marginBottom:12,fontSize:12,color:'var(--red)',fontWeight:'bold'}}>⚠ המחיקה לצמיתות — לא ניתנת לביטול!</div>
+      <div style={{background:'var(--red-bg)',borderRadius:8,padding:'10px 14px',marginBottom:12,fontSize:12,color:'var(--red)',fontWeight:'bold'}}>הדגמים שתבחר יועברו לסל המחזור ואפשר יהיה לשחזר אותם משם.</div>
       <div style={{display:'flex',gap:8,marginBottom:12,flexWrap:'wrap'}}>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="🔍 חפש..." style={{flex:1,minWidth:100,...INS,padding:'7px 12px'}}/>
         <button onClick={()=>setSel(new Set(filtered.map(x=>key(x.bid,x.cid,x.mid))))} style={sB('var(--sub)')}>בחר הכל</button>
@@ -182,7 +182,7 @@ function BulkDeleteModal({data,onDelete,onClose}){
           </div>
         );})}
       </div>
-      {sel.size>0&&<div style={{background:'var(--red-bg)',borderRadius:8,padding:'8px 14px',marginBottom:10,fontSize:13,color:'var(--red)',fontWeight:'bold'}}>🗑 {sel.size} דגמים יימחקו לצמיתות</div>}
+      {sel.size>0&&<div style={{background:'var(--red-bg)',borderRadius:8,padding:'8px 14px',marginBottom:10,fontSize:13,color:'var(--red)',fontWeight:'bold'}}>🗑 {sel.size} דגמים יועברו לסל המחזור</div>}
       <div style={{display:'flex',gap:8}}>
         <button onClick={()=>{if(!sel.size){alert('לא נבחרו דגמים');return;}const sels=[...sel].map(k=>{const[bid,cid,mid]=k.split('§');return{bid,cid,mid};});onDelete(sels);onClose();}} style={{flex:1,...BPr(sel.size?'var(--red)':'#9aa5b1')}}>🗑 מחק{sel.size>0?` (${sel.size})`:''}</button>
         <button onClick={onClose} style={{flex:1,...BST}}>ביטול</button>
@@ -254,7 +254,7 @@ function BrandMgr({data,onClose,onSave}){
   const[brands,setBrands]=useState(JSON.parse(JSON.stringify(data.brands)));
   const add=()=>setBrands(b=>[...b,{id:gid(),name:'מותג חדש',color:'#607d8b',light:'#eceff1',categories:DCATS()}]);
   const upd=(id,k,v)=>setBrands(b=>b.map(x=>x.id!==id?x:{...x,[k]:v}));
-  const del=id=>{if(confirm('למחוק?'))setBrands(b=>b.filter(x=>x.id!==id));};
+  const del=id=>{if(confirm('למחוק את המותג?\nהמחיקה תתבצע כשתלחץ "שמור", והמותג יישמר בסל המחזור ואפשר יהיה לשחזר אותו.'))setBrands(b=>b.filter(x=>x.id!==id));};
   const move=(idx,dir)=>setBrands(b=>{
     const j=idx+dir; if(j<0||j>=b.length)return b;
     const n=[...b]; [n[idx],n[j]]=[n[j],n[idx]]; return n;
@@ -492,173 +492,138 @@ function ChangePwd({data,onSave,onClose}){
 }
 
 // ══════════ USERS MANAGER (admin only) ══════════
-function UsersManagerModal({data,onSave,onClose}){
-  const[users,setUsers]=useState(JSON.parse(JSON.stringify(data.users||DEFAULT_USERS)));
-  const[busy,setBusy]=useState(false);
+function UsersManagerModal({onClose}){
+  const[users,setUsers]=useState(null);const[err,setErr]=useState('');const[busy,setBusy]=useState(false);
+  const[conf,setConf]=useState('');const[edits,setEdits]=useState({});const[nu,setNu]=useState({label:'',role:'viewer',pw:''});
   const roles=[{v:'admin',l:'מנהל'},{v:'editor',l:'עורך'},{v:'viewer',l:'צופה'}];
-
-  const upd=(id,k,v)=>setUsers(p=>p.map(u=>u.id!==id?u:{...u,[k]:v}));
-  const del=id=>{if(users.length<=1){alert('חייב להישאר לפחות משתמש אחד');return;}if(!confirm('למחוק משתמש?'))return;setUsers(p=>p.filter(u=>u.id!==id));};
-  const add=()=>setUsers(p=>[...p,{id:gid(),label:'משתמש חדש',role:'viewer',np:''}]);
-  const plainCount=users.filter(u=>!isHashed(u)&&u.pass).length;
-
-  // Every save hashes any new/changed password and any legacy plain-text one,
-  // so plain-text passwords never reach the database again.
-  const save=async()=>{
-    if(!data.secure&&!users.some(u=>u.role==='admin')){alert('חייב להישאר לפחות מנהל אחד');return;}
-    const needHash=users.filter(u=>(u.np&&u.np.length)||(!isHashed(u)&&u.pass));
-    if(needHash.length&&!pwSecure()){alert('הצפנת סיסמאות דורשת חיבור מאובטח (HTTPS). פתח את האתר דרך הכתובת המאובטחת ונסה שוב.');return;}
-    for(const u of users){
-      const pw=(u.np&&u.np.length)?u.np:(!isHashed(u)?u.pass:'');
-      if(!isHashed(u)&&!pw){alert('למשתמש "'+u.label+'" אין סיסמה — הגדר סיסמה');return;}
-      if(u.np&&u.np.length&&u.np.length<6){alert('הסיסמה של "'+u.label+'" קצרה מדי (מינימום 6 תווים)');return;}
-    }
-    const weak=needHash.filter(u=>WEAK_PASSWORDS.includes(((u.np&&u.np.length)?u.np:u.pass)||''));
-    if(weak.length&&!confirm('הסיסמאות של: '+weak.map(u=>u.label).join(', ')+'\nהן סיסמאות נפוצות/מפורסמות (למשל ברירות המחדל שהיו ב-README).\nמומלץ בחום להחליף אותן. להמשיך בכל זאת?'))return;
-    setBusy(true);
+  const MSG={wrong_current:'סיסמת המנהל שהקלדת לאישור שגויה.',locked:'יותר מדי ניסיונות שגויים. נסה שוב בעוד כמה דקות.',bad_label:'יש להזין שם (עד 40 תווים).',bad_role:'תפקיד לא תקין.',need_pw:'למשתמש חדש חייבים להזין סיסמה.',not_found:'המשתמש לא נמצא.',last_admin:'חייב להישאר לפחות מנהל אחד.',self:'אי אפשר למחוק את המשתמש שאתה מחובר איתו.',need_pw_admin:'כדי להפוך משתמש למנהל יש להזין לו סיסמה חדשה (לפחות 10 תווים).',short_admin:'סיסמת מנהל חייבת להכיל לפחות 10 תווים.',short_editor:'סיסמת עורך חייבת להכיל לפחות 6 תווים.',short_viewer:'סיסמת צפייה חייבת להכיל לפחות 4 תווים.',dup_pw:'הסיסמה כבר בשימוש אצל משתמש אחר. כל משתמש חייב סיסמה שונה (הכניסה היא לפי סיסמה בלבד).',bad_input:'הנתונים אינם תקינים.'};
+  const load=async()=>{try{setUsers(await SB.rpc('vrf_users_list',{}));}catch(e){setErr(e.message||'טעינת המשתמשים נכשלה');}};
+  useEffect(()=>{load();},[]);
+  const act=async(fn,args,okMsg)=>{
+    if(!conf){setErr('יש להקליד למעלה את סיסמת המנהל שלך לאישור.');return false;}
+    setBusy(true);setErr('');
     try{
-      const out=[];
-      for(const u of users){
-        const base={id:u.id,label:u.label,role:u.role};
-        const pw=(u.np&&u.np.length)?u.np:(!isHashed(u)?u.pass:'');
-        if(pw){out.push({...base,...(await pwMake(pw))});}
-        else out.push({...base,ph:u.ph,ps:u.ps,pi:u.pi});
-      }
-      onSave(out);
-    }catch(e){alert('שגיאה בהצפנה: '+(e.message||e));setBusy(false);}
+      const r=await SB.rpc(fn,{...args,confirm_pw:conf});
+      if(r&&r.ok){await load();alert('✅ '+okMsg);setBusy(false);return true;}
+      setErr(MSG[r&&r.reason]||'הפעולה נכשלה.');
+    }catch(e){setErr(e.message||'הפעולה נכשלה.');}
+    setBusy(false);return false;
   };
-
+  const cur=u=>({label:u.label,role:u.role,pw:'',...(edits[u.id]||{})});
+  const set=(u,k,v)=>setEdits(p=>({...p,[u.id]:{...cur(u),[k]:v}}));
+  const dirty=u=>{const c=cur(u);return c.label!==u.label||c.role!==u.role||c.pw!=='';};
+  const save=async u=>{const c=cur(u);if(await act('vrf_user_save',{uid:u.id,ulabel:c.label,urole:c.role,new_pw:c.pw},'נשמר'))setEdits(p=>{const n={...p};delete n[u.id];return n;});};
+  const del=async u=>{if(!confirm('למחוק את המשתמש "'+u.label+'"?'))return;await act('vrf_user_delete',{uid:u.id},'המשתמש נמחק');};
+  const add=async()=>{if(await act('vrf_user_save',{uid:'',ulabel:nu.label,urole:nu.role,new_pw:nu.pw},'המשתמש נוסף'))setNu({label:'',role:'viewer',pw:''});};
+  const fieldS={border:'1px solid var(--border)',borderRadius:6,padding:'6px 8px',fontSize:13,color:'var(--inp)',background:'var(--ibg)'};
   return(
     <Modal onClose={onClose} wide title="👥 ניהול משתמשים">
-      {data.secure&&<div style={{fontSize:12,color:'var(--green)',marginBottom:10,background:'var(--green-bg)',borderRadius:8,padding:'10px 14px',lineHeight:1.7,fontWeight:600}}>🔐 מצב מאובטח פעיל: כניסת מנהל/עורך נעשית עם סיסמאות Firebase (תפריט ← אבטחה). כאן מנהלים רק משתמשי "צופה"; רשומות מנהל/עורך ישנות כבר לא משמשות לכניסה.</div>}
-      <div style={{fontSize:12,color:'var(--sub)',marginBottom:14,background:'var(--primary-light)',borderRadius:8,padding:'10px 14px',lineHeight:1.7}}>
-        סיסמאות נשמרות מוצפנות (לא ניתן לראות אותן אחרי השמירה — רק להחליף). כדי לשנות סיסמה, הקלד סיסמה חדשה בשדה. כל משתמש נכנס עם הסיסמה שלו.
-        {plainCount>0&&<div style={{color:'var(--orange)',fontWeight:700,marginTop:6}}>⚠ {plainCount} משתמשים עדיין עם סיסמה לא מוצפנת — היא תוצפן אוטומטית בלחיצה על "שמור".</div>}
+      <div style={{fontSize:12,color:'var(--sub)',marginBottom:12,background:'var(--primary-light)',borderRadius:8,padding:'10px 14px',lineHeight:1.7}}>
+        הכניסה לאתר היא לפי <strong>סיסמה בלבד</strong>, ולכן לכל משתמש חייבת להיות סיסמה שונה. הסיסמאות שמורות בשרת מגובבות ואי אפשר לראות אותן. כדי להחליף סיסמה, הקלד סיסמה חדשה בשורת המשתמש ולחץ "שמור". מי שהסיסמה או התפקיד שלו הוחלפו ינותק.
+        <br/>אורך מינימלי: מנהל 10 תווים, עורך 6, צופה 4.
       </div>
-      <div style={{maxHeight:'52vh',overflowY:'auto',marginBottom:12}}>
-        {users.map((u,i)=>{
-          const hashed=isHashed(u);
-          return(
-          <div key={u.id} style={{display:'flex',gap:8,alignItems:'center',padding:'10px 12px',borderRadius:10,border:'1px solid var(--border)',marginBottom:8,flexWrap:'wrap',background:'var(--row2)'}}>
+      <div style={{marginBottom:14,padding:'10px 12px',border:'2px solid var(--orange)',borderRadius:10,background:'var(--orange-bg)'}}>
+        <div style={{fontSize:12,fontWeight:'bold',color:'var(--orange)',marginBottom:6}}>אישור: הקלד את סיסמת המנהל שלך (נדרש לכל שינוי)</div>
+        <input type="password" value={conf} onChange={e=>{setConf(e.target.value);setErr('');}} autoComplete="off" placeholder="סיסמת המנהל שלי" style={{...fieldS,width:'100%',boxSizing:'border-box',direction:'ltr'}}/>
+      </div>
+      {err&&<div style={{background:'var(--red-bg)',color:'var(--red)',borderRadius:8,padding:'9px 12px',fontSize:13,fontWeight:700,marginBottom:10}}>⚠ {err}</div>}
+      {!users&&!err&&<div style={{textAlign:'center',padding:20,color:'var(--sub)'}}>טוען...</div>}
+      <div style={{maxHeight:'40vh',overflowY:'auto',marginBottom:12}}>
+        {(users||[]).map(u=>{const c=cur(u);return(
+          <div key={u.id} style={{display:'flex',gap:8,alignItems:'flex-end',padding:'10px 12px',borderRadius:10,border:'1px solid var(--border)',marginBottom:8,flexWrap:'wrap',background:dirty(u)?'var(--hi)':'var(--row2)'}}>
             <div style={{display:'flex',flexDirection:'column',gap:4,flex:'1 1 120px'}}>
-              <div style={{fontSize:10,color:'var(--sub)'}}>שם תפקיד</div>
-              <input value={u.label} onChange={e=>upd(u.id,'label',e.target.value)}
-                style={{border:'1px solid var(--border)',borderRadius:6,padding:'6px 8px',fontSize:13,color:'var(--inp)',background:'var(--ibg)'}}/>
-            </div>
-            <div style={{display:'flex',flexDirection:'column',gap:4,flex:'1 1 150px'}}>
-              <div style={{fontSize:10,color:'var(--sub)',display:'flex',justifyContent:'space-between'}}>
-                <span>{hashed&&!u.np?'סיסמה חדשה (להחלפה)':'סיסמה'}</span>
-                <span style={{color:hashed?'var(--green)':'var(--orange)',fontWeight:700}}>{hashed?'🔒 מוצפנת':'⚠ לא מוצפנת'}</span>
-              </div>
-              <input value={u.np!==undefined?u.np:(hashed?'':(u.pass||''))} onChange={e=>upd(u.id,'np',e.target.value)}
-                placeholder={hashed?'השאר ריק כדי לא לשנות':'הגדר סיסמה'} autoComplete="new-password"
-                style={{border:'1px solid var(--border)',borderRadius:6,padding:'6px 8px',fontSize:13,color:'var(--inp)',background:'var(--ibg)',direction:'ltr'}}/>
+              <div style={{fontSize:10,color:'var(--sub)'}}>שם</div>
+              <input value={c.label} maxLength={40} onChange={e=>set(u,'label',e.target.value)} style={fieldS}/>
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:4,flex:'0 0 100px'}}>
               <div style={{fontSize:10,color:'var(--sub)'}}>תפקיד</div>
-              <select value={u.role} onChange={e=>upd(u.id,'role',e.target.value)}
-                style={{border:'1px solid var(--border)',borderRadius:6,padding:'6px 8px',fontSize:13,color:'var(--inp)',background:'var(--ibg)'}}>
-                {roles.map(r=><option key={r.v} value={r.v}>{r.l}</option>)}
-              </select>
+              <select value={c.role} onChange={e=>set(u,'role',e.target.value)} style={fieldS}>{roles.map(r=><option key={r.v} value={r.v}>{r.l}</option>)}</select>
             </div>
-            <button onClick={()=>del(u.id)} style={{background:'none',border:'1px solid var(--red)',color:'var(--red)',borderRadius:6,padding:'6px 10px',cursor:'pointer',fontSize:12,alignSelf:'flex-end'}}>מחק</button>
+            <div style={{display:'flex',flexDirection:'column',gap:4,flex:'1 1 140px'}}>
+              <div style={{fontSize:10,color:'var(--sub)'}}>סיסמה חדשה (ריק = ללא שינוי)</div>
+              <input type="text" value={c.pw} autoComplete="off" onChange={e=>set(u,'pw',e.target.value)} placeholder="••••••" style={{...fieldS,direction:'ltr'}}/>
+            </div>
+            <button onClick={()=>save(u)} disabled={busy||!dirty(u)} style={{...sB(dirty(u)?'var(--primary)':'#9aa5b1'),padding:'8px 14px'}}>שמור</button>
+            <button onClick={()=>del(u)} disabled={busy} style={{background:'none',border:'1px solid var(--red)',color:'var(--red)',borderRadius:6,padding:'7px 10px',cursor:'pointer',fontSize:12}}>מחק</button>
           </div>
         );})}
       </div>
-      <button onClick={add} style={{width:'100%',padding:10,background:'var(--primary)',color:'#fff',border:'none',borderRadius:10,cursor:'pointer',fontWeight:700,marginBottom:12}}>+ הוסף משתמש</button>
-      <div style={{display:'flex',gap:8}}>
-        <button onClick={save} disabled={busy} style={{flex:1,...BPr('var(--primary)'),opacity:busy?.6:1}}>{busy?'מצפין ושומר...':'✓ שמור שינויים'}</button>
-        <button onClick={onClose} style={{flex:1,...BST}}>ביטול</button>
+      <div style={{padding:'12px',borderRadius:10,border:'2px dashed var(--border2)',marginBottom:12}}>
+        <div style={{fontWeight:'bold',fontSize:13,marginBottom:8,color:'var(--text)'}}>+ הוספת משתמש</div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'flex-end'}}>
+          <input value={nu.label} maxLength={40} onChange={e=>setNu(p=>({...p,label:e.target.value}))} placeholder="שם (למשל: עורך 3)" style={{...fieldS,flex:'1 1 120px'}}/>
+          <select value={nu.role} onChange={e=>setNu(p=>({...p,role:e.target.value}))} style={{...fieldS,flex:'0 0 100px'}}>{roles.map(r=><option key={r.v} value={r.v}>{r.l}</option>)}</select>
+          <input type="text" value={nu.pw} autoComplete="off" onChange={e=>setNu(p=>({...p,pw:e.target.value}))} placeholder="סיסמה" style={{...fieldS,flex:'1 1 140px',direction:'ltr'}}/>
+          <button onClick={add} disabled={busy||!nu.label.trim()||!nu.pw} style={{...sB(nu.label.trim()&&nu.pw?'var(--green)':'#9aa5b1'),padding:'8px 16px'}}>הוסף</button>
+        </div>
       </div>
+      <button onClick={onClose} style={{width:'100%',...BST}}>סגור</button>
     </Modal>
   );
 }
 
-
-// ══════════ SECURITY (admin) — secure mode, staff passwords, Firestore rules ══════════
-function SecurityModal({data,onSetSecure,onClose}){
-  const secure=!!data.secure;
-  const role=fbStaffRole();
-  const[pw,setPw]=useState({admin:{old:'',nw:''},editor:{old:'',nw:''}});
-  const[busy,setBusy]=useState('');
-  const[copied,setCopied]=useState(false);
-  const setF=(r,k,v)=>setPw(p=>({...p,[r]:{...p[r],[k]:v}}));
-  const box={background:'var(--row2)',border:'1px solid var(--border)',borderRadius:10,padding:'12px 14px',marginBottom:12};
-  const inp={border:'1px solid var(--border)',borderRadius:6,padding:'6px 8px',fontSize:13,color:'var(--inp)',background:'var(--ibg)',direction:'ltr',flex:'1 1 130px',minWidth:0};
-
-  const changePw=async r=>{
-    const{old,nw}=pw[r];
-    if(!old||!nw){alert('מלא סיסמה נוכחית וסיסמה חדשה');return;}
-    if(nw.length<8){alert('סיסמה חדשה: לפחות 8 תווים');return;}
-    if(WEAK_PASSWORDS.includes(nw)){alert('הסיסמה החדשה נפוצה מדי — בחר סיסמה אחרת');return;}
-    setBusy(r);
-    try{await fbChangeStaffPassword(r,old,nw);alert('✅ הסיסמה הוחלפה');setF(r,'old','');setF(r,'nw','');}
-    catch(e){alert('ההחלפה נכשלה: '+(['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code)?'הסיסמה הנוכחית שגויה':(e.message||e)));}
+// ══════════ TRASH — סל מחזור (admin only) ══════════
+function TrashModal({onClose,loadList,isPending,hasPending,onRestore,onPurge,onEmpty}){
+  const[items,setItems]=useState(null);const[err,setErr]=useState('');const[note,setNote]=useState('');const[busy,setBusy]=useState('');
+  const load=async()=>{try{const l=await loadList();setItems(l.filter(x=>!isPending(x.tid)));setErr('');}catch(e){setItems([]);setErr(e.message||'טעינת סל המחזור נכשלה');}};
+  useEffect(()=>{load();},[]);
+  const ICON={model:'◈',sub:'📂',cat:'📁',brand:'🏷'};
+  const KIND={model:'דגם',sub:'תת-קטגוריה',cat:'קטגוריה',brand:'מותג'};
+  const ago=ms=>{
+    if(!ms)return '';
+    const m=Math.floor((Date.now()-ms)/60000);
+    const rel=m<1?'הרגע':m<60?`לפני ${m} דקות`:m<1440?`לפני ${Math.floor(m/60)} שעות`:`לפני ${Math.floor(m/1440)} ימים`;
+    return rel+' · '+new Date(ms).toLocaleDateString('he-IL');
+  };
+  const summary=it=>it.kind==='model'?`${(it.nParts||0).toLocaleString()} חלקים`:`${it.nModels||0} דגמים · ${(it.nParts||0).toLocaleString()} חלקים`;
+  const restore=async it=>{
+    setBusy(it.tid);setErr('');setNote('');
+    const r=await onRestore(it);
+    setBusy('');
+    if(r.error){setErr(r.error);return;}
+    setItems(l=>l.filter(x=>x.tid!==it.tid));
+    setNote(`✅ ${KIND[it.kind]} "${it.name}" שוחזר למקומו`);
+  };
+  const purge=async it=>{
+    if(!confirm(`למחוק את "${it.name}" לצמיתות?\nאי אפשר יהיה לשחזר אותו אחרי זה.`))return;
+    setBusy(it.tid);setErr('');setNote('');
+    try{await onPurge(it);setItems(l=>l.filter(x=>x.tid!==it.tid));setNote(`"${it.name}" נמחק לצמיתות`);}catch(e){setErr(e.message||'המחיקה נכשלה');}
     setBusy('');
   };
-  const copyRules=()=>{
-    if(navigator.clipboard)navigator.clipboard.writeText(FIRESTORE_RULES).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);});
+  const empty=async()=>{
+    if(hasPending()){setErr('יש שחזור שעדיין נשמר. נסה שוב בעוד כמה שניות.');return;}
+    if(!confirm(`לרוקן את סל המחזור? ${(items||[]).length} פריטים יימחקו לצמיתות ואי אפשר יהיה לשחזר אותם.`))return;
+    setBusy('*');setErr('');setNote('');
+    try{await onEmpty();setItems([]);setNote('הסל רוקן');}catch(e){setErr(e.message||'הריקון נכשל');}
+    setBusy('');
   };
-  const toggle=()=>{
-    if(!secure){
-      if(!role){alert('כדי להפעיל מצב מאובטח צריך להיות מחובר ל-Firebase כמנהל.\nהתנתק והיכנס עם סיסמת המנהל של Firebase (לא הסיסמה הישנה), ואז חזור לכאן.');return;}
-      if(!confirm('להפעיל מצב מאובטח?\nמרגע זה כניסת מנהל/עורך תתבצע רק עם סיסמאות Firebase, ורשומות המנהל/עורך הישנות ברשימת המשתמשים יפסיקו לעבוד.'))return;
-      onSetSecure(true);
-    } else {
-      if(!confirm('לכבות מצב מאובטח? רשומות המנהל/עורך הישנות יחזרו לעבוד לכניסה.'))return;
-      onSetSecure(false);
-    }
-  };
-  const step={fontSize:12.5,color:'var(--text2)',lineHeight:1.9};
-
   return(
-    <Modal onClose={onClose} wide title="🔐 אבטחה">
-      <div style={box}>
-        <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',justifyContent:'space-between'}}>
-          <div style={{fontSize:13,lineHeight:1.9}}>
-            <div>מצב מאובטח: <strong style={{color:secure?'var(--green)':'var(--orange)'}}>{secure?'🔐 פעיל':'כבוי'}</strong></div>
-            <div>מחובר ל-Firebase כ: <strong>{role==='admin'?'מנהל ✓':role==='editor'?'עורך ✓':'לא מחובר (כניסה רגילה)'}</strong></div>
-          </div>
-          <button onClick={toggle} style={{...BPr(secure?'var(--orange)':'var(--primary)'),padding:'10px 18px',opacity:(!secure&&!role)?.55:1}}>{secure?'כבה מצב מאובטח':'הפעל מצב מאובטח'}</button>
-        </div>
-        {!secure&&!role&&<div style={{fontSize:11.5,color:'var(--sub)',marginTop:8}}>כפתור ההפעלה פעיל רק כשמחוברים בפועל כמנהל דרך Firebase — כך אי אפשר להינעל בטעות.</div>}
+    <Modal onClose={onClose} wide title="🗑 סל מחזור">
+      <div style={{fontSize:12,color:'var(--sub)',marginBottom:12,background:'var(--primary-light)',borderRadius:8,padding:'10px 14px',lineHeight:1.7}}>
+        דגמים, תתי-קטגוריות, קטגוריות ומותגים שנמחקו נשמרים כאן עד שתמחק אותם לצמיתות או תרוקן את הסל. "שחזר" מחזיר את הפריט למקום שבו היה, עם כל החלקים והשרטוטים שלו.
       </div>
-
-      <div style={box}>
-        <div style={{fontWeight:700,fontSize:13,marginBottom:6}}>שלבי ההפעלה (חד-פעמי, חינם)</div>
-        <ol style={{paddingRight:18,...step}}>
-          <li>Firebase Console ← Authentication ← Sign-in method ← <b>Email/Password</b> ← Enable.</li>
-          <li>Authentication ← Users ← Add user: <code dir="ltr">admin@catalog.invalid</code> עם סיסמת המנהל החדשה, ו-<code dir="ltr">editor@catalog.invalid</code> עם סיסמת העורך. (אם כתוב שהמשתמש כבר קיים — מחק אותו וצור מחדש.)</li>
-          <li>התנתק מהאתר והיכנס עם סיסמת המנהל החדשה, חזור לכאן וודא "מחובר ל-Firebase כ: מנהל ✓".</li>
-          <li>לחץ <b>הפעל מצב מאובטח</b>.</li>
-          <li>Firestore Database ← Rules ← הדבק את הכללים מהתיבה למטה ← Publish.</li>
-        </ol>
-        <div style={{fontSize:11.5,color:'var(--orange)',marginTop:4}}>⚠ שמור עותק של הכללים הנוכחיים לפני ההחלפה — אפשר להחזיר אותם בלחיצה אם משהו לא עובד.</div>
-      </div>
-
-      <div style={box}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
-          <div style={{fontWeight:700,fontSize:13}}>כללי Firestore (Rules)</div>
-          <button onClick={copyRules} className="btn btn-sm btn-secondary">{copied?'✓ הועתק':'📋 העתק'}</button>
-        </div>
-        <textarea readOnly value={FIRESTORE_RULES} onFocus={e=>e.target.select()} rows={8}
-          style={{width:'100%',boxSizing:'border-box',fontFamily:'monospace',fontSize:11,direction:'ltr',border:'1px solid var(--border)',borderRadius:6,padding:8,background:'var(--ibg)',color:'var(--inp)',resize:'vertical'}}/>
-      </div>
-
-      <div style={box}>
-        <div style={{fontWeight:700,fontSize:13,marginBottom:4}}>החלפת סיסמאות צוות</div>
-        <div style={{fontSize:11.5,color:'var(--sub)',marginBottom:8}}>דורש את הסיסמה הנוכחית. אם שכחת — Authentication ← Users בקונסולה ← Reset password / מחיקה ויצירה מחדש.</div>
-        {[['admin','מנהל'],['editor','עורך']].map(([r,l])=>(
-          <div key={r} style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',marginBottom:6}}>
-            <span style={{fontSize:12.5,fontWeight:700,width:44}}>{l}</span>
-            <input type="password" placeholder="סיסמה נוכחית" value={pw[r].old} onChange={e=>setF(r,'old',e.target.value)} autoComplete="off" style={inp}/>
-            <input type="password" placeholder="סיסמה חדשה (8+)" value={pw[r].nw} onChange={e=>setF(r,'nw',e.target.value)} autoComplete="new-password" style={inp}/>
-            <button onClick={()=>changePw(r)} disabled={busy===r} className="btn btn-sm btn-primary">{busy===r?'...':'החלף'}</button>
+      {err&&<div style={{background:'var(--red-bg)',color:'var(--red)',borderRadius:8,padding:'9px 12px',fontSize:13,fontWeight:700,marginBottom:10,lineHeight:1.6}}>⚠ {err}</div>}
+      {note&&<div style={{background:'var(--green-bg)',color:'var(--green)',borderRadius:8,padding:'9px 12px',fontSize:13,fontWeight:700,marginBottom:10}}>{note}</div>}
+      {!items&&<div style={{textAlign:'center',padding:24,color:'var(--sub)'}}>טוען...</div>}
+      {items&&!items.length&&!err&&<div style={{textAlign:'center',padding:'28px 10px',color:'var(--sub)'}}>🗑 הסל ריק</div>}
+      <div style={{maxHeight:'50vh',overflowY:'auto',marginBottom:12}}>
+        {(items||[]).map(it=>(
+          <div key={it.tid} style={{display:'flex',gap:10,alignItems:'center',padding:'10px 12px',borderRadius:10,border:'1px solid var(--border)',marginBottom:8,flexWrap:'wrap',background:'var(--row2)'}}>
+            <div style={{fontSize:22,width:30,textAlign:'center',flexShrink:0}}>{ICON[it.kind]||'◈'}</div>
+            <div style={{flex:'1 1 180px',minWidth:0}}>
+              <div style={{fontWeight:'bold',fontSize:14,color:'var(--text)',wordBreak:'break-word'}}><span style={{fontSize:11,fontWeight:600,color:'var(--sub)',marginLeft:6}}>{KIND[it.kind]}</span>{it.name}</div>
+              <div style={{fontSize:11,color:'var(--sub)',marginTop:2}}>{it.path?it.path+' · ':''}{summary(it)}</div>
+              <div style={{fontSize:11,color:'var(--sub)'}}>נמחק {ago(it.ts)}{it.by?' · על ידי '+it.by:''}</div>
+            </div>
+            <button onClick={()=>restore(it)} disabled={!!busy} style={{...sB(busy?'#9aa5b1':'var(--primary)'),padding:'8px 14px'}}>{busy===it.tid?'...':'↩ שחזר'}</button>
+            <button onClick={()=>purge(it)} disabled={!!busy} style={{background:'none',border:'1px solid var(--red)',color:'var(--red)',borderRadius:6,padding:'7px 10px',cursor:'pointer',fontSize:12}}>מחק לצמיתות</button>
           </div>
         ))}
       </div>
-
-      <button onClick={onClose} style={{width:'100%',...BST}}>סגור</button>
+      <div style={{display:'flex',gap:8}}>
+        {items&&items.length>0&&<button onClick={empty} disabled={!!busy} style={{flex:'0 0 auto',background:'none',border:'1px solid var(--red)',color:'var(--red)',borderRadius:8,padding:'9px 16px',cursor:'pointer',fontWeight:700,fontSize:13}}>רוקן את הסל</button>}
+        <button onClick={onClose} style={{flex:1,...BST}}>סגור</button>
+      </div>
     </Modal>
   );
 }
