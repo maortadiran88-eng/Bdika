@@ -25,7 +25,6 @@ function App() {
   const [loginId,        setLoginId]        = useState(null);
   const [others,         setOthers]         = useState([]);
   const [showGaps,       setShowGaps]       = useState(false);
-  const loadStartRef = useRef(Date.now());
   const [loginLabel,     setLoginLabel]     = useState('');
   const [sel,            setSel]            = useState(null);
   const [dark,           setDark]           = useState(() => localStorage.getItem('ac_dark')==='1');
@@ -836,16 +835,6 @@ function App() {
         <div style={{fontSize:10,letterSpacing:3,color:'var(--sub)',fontWeight:700,marginBottom:26}}>P A R T S &nbsp; C A T A L O G</div>
         <div className="ld-spin" style={{width:34,height:34,margin:'0 auto',border:'3px solid var(--border2)',borderTop:'3px solid var(--cyan)',borderRadius:'50%',animation:'spin .8s linear infinite'}}/>
         <div style={{fontSize:12.5,color:'var(--sub)',marginTop:16,fontWeight:600}}>{(()=>{const p=window.__LOAD_PROGRESS__;return p&&p.total?`טוען קטלוג… ${Math.min(p.done,p.total)} / ${p.total}`:'טוען...';})()}</div>
-        {Date.now()-loadStartRef.current>12000&&(
-          <div style={{marginTop:18,display:'flex',flexDirection:'column',gap:10,alignItems:'center'}}>
-            <div style={{fontSize:12.5,color:'var(--sub)',maxWidth:260,lineHeight:1.5}}>הטעינה איטית מהרגיל. בדוק את החיבור לאינטרנט.</div>
-            <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'center'}}>
-              <button className="btn btn-primary" onClick={()=>location.reload()}>נסה שוב</button>
-              <button className="btn btn-secondary" onClick={()=>{workLoad().then(w=>{if(w){localModeRef.current=true;window.__LOCAL_MODE__=true;setLocalMode(true);setLocalInfo({savedAt:w.savedAt,fileName:'',fileOk:false});try{localStorage.setItem('ac_localmode','1');}catch(e){}setData(w.data);setLoaded(true);}else alert('אין עבודה מקומית שמורה במכשיר.');});}}>פתח עבודה מקומית</button>
-              <button className="btn btn-secondary" onClick={()=>{offlineLoad().then(c=>{if(c){OFFLINE_ST.fromCache=true;OFFLINE_ST.savedAt=c.savedAt;setData(c.data);setLoadErr(true);setLoaded(true);}else alert('אין עותק שמור במכשיר. נדרש חיבור לאינטרנט לפתיחה ראשונה.');});}}>פתח עותק שמור</button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
